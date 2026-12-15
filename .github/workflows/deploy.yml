@@ -1,0 +1,61 @@
+name: Refresh data & deploy
+
+on:
+  push:
+    branches: [main]
+  # The Economist publishes new surveys around January and July, so check on
+  # the 1st of the month after each release, plus a backup month.
+  schedule:
+    - cron: "0 12 1 2,3,8,9 *"   # 1st of Feb, Mar, Aug, Sep
+  workflow_dispatch:              # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write   # commit refreshed data
+  pages: write      # deploy to GitHub Pages
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Refresh Big Mac data
+        if: github.event_name != 'push'
+        run: npm run data
+
+      - name: Commit data if it changed
+        if: github.event_name != 'push'
+        run: |
+          if git diff --quiet -- public/data/bigmac.json; then
+            echo "No new data."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/bigmac.json
+            git commit -m "Update Big Mac data"
+            git push
+          fi
+
+      - run: npm run build
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
