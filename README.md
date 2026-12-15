@@ -28,7 +28,7 @@ An interactive world map of [The Economist's Big Mac Index](https://www.economis
 
 ## Running locally
 
-Requires Node 22 (see `.nvmrc`).
+Requires Node 24 (see `.nvmrc`).
 
 ```bash
 npm install
