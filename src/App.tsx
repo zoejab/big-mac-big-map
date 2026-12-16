@@ -6,10 +6,10 @@ import { WorldMap, type HoverInfo } from "./components/WorldMap";
 import { Timeline } from "./components/Timeline";
 import { Controls, Legend } from "./components/Controls";
 import { Tooltip } from "./components/Tooltip";
-import { CountryPanel } from "./components/CountryPanel";
+import { CountryModal } from "./components/CountryModal";
 import { Leaderboard } from "./components/Leaderboard";
 import { Explainer, Footer } from "./components/Explainer";
-import { BurgerLoader, NeonBurger } from "./components/NeonBurger";
+import { Burger, BurgerLoader } from "./components/Burger";
 
 const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" });
 
@@ -81,55 +81,48 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <div className="neon-sign">
-          <NeonBurger size={72} className="flicker" />
-          <h1>
-            <span className="sign-big">Big Mac</span> <span className="sign-map">Big Map</span>
-          </h1>
-        </div>
+        <h1 className="logo">
+          <Burger width={72} />
+          <span>
+            Big Mac <span className="logo-accent">Big Map</span>
+          </span>
+        </h1>
         <p className="tagline">
           Which currencies are over- or undervalued? Measured in burgers, since 2000.
         </p>
       </header>
 
       <main>
-        <section className={`map-card ${selectedIso ? "has-panel" : ""}`}>
-          <div className="map-area">
-            <Controls
-              metric={metric}
-              onMetric={setMetric}
-              currency={currency}
-              currencies={currencies}
-              onCurrency={setCurrency}
-            />
-            <div className="map-frame">
-              <WorldMap
-                topology={topology}
-                date={date}
-                survey={survey}
-                metric={metric}
-                selectedIso={selectedIso}
-                hoveredIso={hoveredIso}
-                onHover={setHover}
-                onSelect={setSelectedIso}
-              />
-              <p className="map-hint">Scroll or pinch to zoom · drag to pan · tap a country</p>
-            </div>
-            <Legend />
-            <Timeline dates={data.dates} index={dateIdx} onChange={setDateIdx} />
-          </div>
+        <Explainer />
 
-          {selectedIso && (
-            <CountryPanel
-              iso={selectedIso}
-              data={data}
+        <section className="map-card card" aria-labelledby="map-title">
+          <div className="map-card-head">
+            <h2 id="map-title">Burger prices vs. the US dollar</h2>
+            <p className="map-hint">Hover a country for a quick look · click it for the full story · scroll or pinch to zoom</p>
+          </div>
+          <Controls
+            metric={metric}
+            onMetric={setMetric}
+            currency={currency}
+            currencies={currencies}
+            onCurrency={setCurrency}
+            surveyLabel={formatDate(date)}
+            surveyCount={survey.size}
+          />
+          <div className="map-frame">
+            <WorldMap
+              topology={topology}
               date={date}
+              survey={survey}
               metric={metric}
-              currency={currency}
-              onClose={closePanel}
-              onPickDate={pickDate}
+              selectedIso={selectedIso}
+              hoveredIso={hoveredIso}
+              onHover={setHover}
+              onSelect={setSelectedIso}
             />
-          )}
+          </div>
+          <Legend />
+          <Timeline dates={data.dates} index={dateIdx} onChange={setDateIdx} />
         </section>
 
         <Leaderboard
@@ -141,14 +134,24 @@ export default function App() {
           onSelect={setSelectedIso}
           onHover={setListHoverIso}
         />
-
-        <Explainer />
       </main>
 
       <Footer latest={formatDate(data.dates.at(-1)!)} />
 
-      {hover && survey.has(hover.iso) && (
+      {hover && !selectedIso && survey.has(hover.iso) && (
         <Tooltip hover={hover} survey={survey} metric={metric} currency={currency} />
+      )}
+
+      {selectedIso && (
+        <CountryModal
+          iso={selectedIso}
+          data={data}
+          date={date}
+          metric={metric}
+          currency={currency}
+          onClose={closePanel}
+          onPickDate={pickDate}
+        />
       )}
     </>
   );

@@ -41,7 +41,9 @@ export function Tooltip({ hover, survey, metric, currency }: Props) {
           {o.name}
         </span>
       </div>
-      <div className="tt-value">{o.iso === "USA" ? "Base" : formatPct(v)}</div>
+      <div className="tt-value" style={{ color: v === null || o.iso === "USA" ? undefined : v < 0 ? "#0B5BD3" : "#C2200F" }}>
+        {o.iso === "USA" ? "Base" : formatPct(v)}
+      </div>
       <p className="tt-verdict">{verdict(o, metric)}</p>
       <dl className="tt-grid">
         <dt>Big Mac price</dt>
@@ -61,7 +63,7 @@ export function Tooltip({ hover, survey, metric, currency }: Props) {
           </>
         )}
       </dl>
-      <p className="tt-hint">Click for history</p>
+      <p className="tt-hint">Click for full details</p>
     </div>
   );
 }

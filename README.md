@@ -8,17 +8,17 @@ An interactive world map of [The Economist's Big Mac Index](https://www.economis
 
 ## Features
 
-- **Choropleth map.** A diverging cyan → magenta scale, centred on 0%, shows each currency's valuation against the US dollar. Euro-area countries share one colour.
+- **Choropleth map.** A diverging blue → mustard → crimson scale, centred on 0%, shows each currency's valuation against the US dollar. Euro-area countries share one colour.
 - **Time travel.** Scrub or play through every survey from 2000 to today and watch valuations shift.
 - **Raw or GDP-adjusted.** Switch between the straight burger-price comparison and the version that accounts for income levels.
 - **Any display currency.** See every Big Mac price in yen, euros, pesos and more, converted with the exchange rates recorded at each survey.
-- **Country drill-down.** Click a country for its price, actual vs. burger-parity exchange rate, and a valuation history chart.
+- **Country drill-down.** Hover a country for a quick look; click it to open a pop-up with its price, actual vs. burger-parity exchange rate, and a valuation history chart.
 - **The burger board.** Every currency ranked from priciest burger to cheapest.
-- **Responsive.** Pinch to zoom on phones, where the country panel becomes a bottom sheet.
+- **Responsive.** Pinch to zoom on phones, where the explainer folds into an accordion and country details slide up as a bottom sheet.
 
-| Country panel | Mobile |
+| Country details | Mobile |
 | --- | --- |
-| ![Country panel](docs/screenshot-panel.png) | ![Mobile layout](docs/screenshot-mobile.png) |
+| ![Country details pop-up](docs/screenshot-panel.png) | ![Mobile layout](docs/screenshot-mobile.png) |
 
 ## How it works
 

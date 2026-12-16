@@ -35,11 +35,9 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
   const gRef = useRef<SVGGElement>(null);
   const [markerR, setMarkerR] = useState(4);
 
-  const { features, paths, graticule, sphere, centroids, areas } = useMemo(() => {
-    const geo = topojson.feature(
-      topology,
-      topology.objects.countries as GeometryCollection<{ name: string }>,
-    ) as unknown as { features: CountryFeature[] };
+  const { features, paths, land, centroids, areas, frame } = useMemo(() => {
+    const countries = topology.objects.countries as GeometryCollection<{ name: string }>;
+    const geo = topojson.feature(topology, countries) as unknown as { features: CountryFeature[] };
     const features = geo.features.filter((f) => f.id !== "010"); // drop Antarctica
     const projection = d3
       .geoNaturalEarth1()
@@ -51,15 +49,23 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
         { type: "FeatureCollection", features } as d3.GeoPermissibleObjects,
       );
     const path = d3.geoPath(projection);
+    // Crop the frame to the land itself, so there's no empty band above and below the map.
+    const [[, top], [, bottom]] = path.bounds({ type: "FeatureCollection", features } as d3.GeoPermissibleObjects);
+    const frame = { y: Math.floor(top) - 8, h: Math.ceil(bottom - top) + 16 };
     const centroids = new Map(features.map((f) => [f.id, path.centroid(f)]));
     const areas = new Map(features.map((f) => [f.id, path.area(f)]));
+    // All land merged into one shape: drawn underneath as a soft drop shadow and on top as the coastline.
+    const landShape = topojson.merge(
+      topology,
+      countries.geometries.filter((g) => g.id !== "010") as Parameters<typeof topojson.merge>[1],
+    );
     return {
       features,
       paths: new Map(features.map((f) => [f, path(f) ?? ""])),
-      graticule: path(d3.geoGraticule10()) ?? "",
-      sphere: path({ type: "Sphere" }) ?? "",
+      land: path(landShape) ?? "",
       centroids,
       areas,
+      frame,
     };
   }, [topology]);
 
@@ -72,8 +78,8 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
       .zoom<SVGSVGElement, unknown>()
       .scaleExtent([1, 12])
       .translateExtent([
-        [0, 0],
-        [W, H],
+        [0, frame.y],
+        [W, frame.y + frame.h],
       ])
       .on("zoom", (e) => {
         d3.select(gRef.current).attr("transform", e.transform.toString());
@@ -84,7 +90,7 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
     return () => {
       svg.on(".zoom", null);
     };
-  }, []);
+  }, [frame]);
 
   const isoFor = (f: CountryFeature) => lookup.get(f.id) ?? null;
   const hasData = (iso: string | null) => iso !== null && valueOf(survey.get(iso), metric) !== null;
@@ -102,26 +108,15 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
     <svg
       ref={svgRef}
       className="world-map"
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 ${frame.y} ${W} ${frame.h}`}
       role="img"
       aria-label="World map coloured by how over- or undervalued each currency is against the US dollar"
       onClick={(e) => {
         if (e.target === svgRef.current) onSelect(null);
       }}
     >
-      <defs>
-        <filter id="neon-glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
       <g ref={gRef}>
-        <path d={sphere} className="sphere" />
-        <path d={graticule} className="graticule" />
+        <path d={land} className="land-shadow" transform="translate(0 3)" pointerEvents="none" />
         <g className="countries">
           {features.map((f) => {
             const iso = isoFor(f);
@@ -155,6 +150,8 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
           })}
         </g>
 
+        <path d={land} className="coastline" pointerEvents="none" />
+
         {/* Dots for places too small to see or click (Hong Kong, Singapore, Bahrain…) */}
         <g className="markers">
           {features
@@ -183,7 +180,7 @@ export function WorldMap({ topology, date, survey, metric, selectedIso, hoveredI
             <path key={f.id} d={paths.get(f)} />
           ))}
         </g>
-        <g className="outline selected-outline" pointerEvents="none" filter="url(#neon-glow)">
+        <g className="outline selected-outline" pointerEvents="none">
           {highlighted(selectedIso).map((f) => (
             <path key={f.id} d={paths.get(f)} />
           ))}

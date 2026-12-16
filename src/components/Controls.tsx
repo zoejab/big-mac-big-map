@@ -7,11 +7,21 @@ interface ControlsProps {
   currency: string;
   currencies: { code: string; label: string }[];
   onCurrency: (c: string) => void;
+  surveyLabel: string;
+  surveyCount: number;
 }
 
-export function Controls({ metric, onMetric, currency, currencies, onCurrency }: ControlsProps) {
+export function Controls({
+  metric,
+  onMetric,
+  currency,
+  currencies,
+  onCurrency,
+  surveyLabel,
+  surveyCount,
+}: ControlsProps) {
   return (
-    <div className="controls">
+    <div className="controls" role="group" aria-label="Map settings">
       <div className="control">
         <span className="control-label" id="metric-label">
           Index
@@ -44,41 +54,50 @@ export function Controls({ metric, onMetric, currency, currencies, onCurrency }:
 
       <label className="control">
         <span className="control-label">Show prices in</span>
-        <select value={currency} onChange={(e) => onCurrency(e.target.value)}>
-          {currencies.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+        <span className="select-wrap">
+          <select value={currency} onChange={(e) => onCurrency(e.target.value)}>
+            {currencies.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </span>
       </label>
+
+      <div className="control survey-info">
+        <span className="control-label">Survey</span>
+        <p>
+          <strong>{surveyLabel}</strong> <span>{surveyCount} currencies</span>
+        </p>
+      </div>
     </div>
   );
 }
 
 export function Legend() {
-  const labels = THRESHOLDS.map((t) => `${t > 0 ? "+" : ""}${Math.round(t * 100)}`);
+  const labels = THRESHOLDS.map((t) => `${t > 0 ? "+" : "−"}${Math.abs(Math.round(t * 100))}`);
   return (
     <figure className="legend" aria-label="Colour legend">
-      <div className="legend-ends">
-        <span>◀ Undervalued (cheap burgers)</span>
-        <span>Overvalued (pricey burgers) ▶</span>
+      <span className="legend-end under">← Cheap burgers</span>
+      <div className="legend-scale">
+        <div className="legend-bar">
+          {BINS.map((c) => (
+            <span key={c} style={{ background: c }} />
+          ))}
+        </div>
+        <div className="legend-labels">
+          {labels.map((l, i) => (
+            <span key={l} style={{ left: `${((i + 1) / BINS.length) * 100}%` }}>
+              {l}%
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="legend-bar">
-        {BINS.map((c) => (
-          <span key={c} style={{ background: c }} />
-        ))}
-      </div>
-      <div className="legend-labels">
-        {labels.map((l, i) => (
-          <span key={l} style={{ left: `${((i + 1) / BINS.length) * 100}%` }}>
-            {l}%
-          </span>
-        ))}
-      </div>
-      <div className="legend-nodata">
+      <span className="legend-end over">Pricey burgers →</span>
+      <span className="legend-nodata">
         <span style={{ background: NO_DATA }} /> No data
-      </div>
+      </span>
     </figure>
   );
 }
