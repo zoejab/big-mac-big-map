@@ -1,6 +1,6 @@
 # 🍔 Big Mac Big Map
 
-**Which currencies are over- or undervalued? Measured in burgers, since 2000.**
+**Which currencies are over or undervalued? Measured in burgers, since 2000.**
 
 An interactive world map of [The Economist's Big Mac Index](https://www.economist.com/big-mac-index), a light-hearted take on *purchasing-power parity*: if a Big Mac costs more in dollars in one country than in the US, that country's currency looks overvalued, and vice versa.
 
